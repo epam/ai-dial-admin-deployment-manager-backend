@@ -1,5 +1,19 @@
 # Infra Changelog
 
+## 0.24.0
+
+### Changed
+
+#### Runtime
+
+- The container image now runs on Java 25 LTS (`eclipse-temurin:25.0.5.1_2-jre-alpine`, previously Java 21). No variables were added or removed. Before upgrading, check anything passed to the JVM through `JAVA_OPTS` / `DEBUG_OPTS`:
+  - JVM flags removed or obsoleted after Java 21, for example `-XX:-ZGenerational` (non-generational ZGC was removed in Java 24). An unrecognised `-XX` flag can abort startup.
+  - Attached `-javaagent`s (APM, profilers) must support Java 25 (class-file version 69).
+  - Java 24+ disables the `TLS_RSA_*` cipher suites by default, which can break TLS to old endpoints such as registries, git hosts or OIDC providers.
+  - Java 24+ prints new JNI / `sun.misc.Unsafe` warnings (JEP 472 / JEP 498) to stderr, which can mix with structured logs.
+
+---
+
 ## 0.23.0
 
 ### Removed
