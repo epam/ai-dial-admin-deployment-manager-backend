@@ -1,10 +1,8 @@
 <!-- Sync Impact Report
-Version change: 1.5.3 → 1.6.0 (MINOR: platform upgrade; Versioning policy now classifies Java / Gradle major upgrades as MINOR)
+Version change: 1.6.0 → 1.6.1 (PATCH: version-pin refresh for SCA findings)
 Modified sections:
-  - Tech Stack (Runtime: Java 21 → 25 LTS, Gradle 8.14.5 → 9.9.2; Code generation: `io.freefair.lombok` 8.10 → 9.8.3)
-  - Commands (Docker build stages: `gradle:8.14.5-jdk21-alpine` → `gradle:9.9.2-jdk25-alpine`,
-    `eclipse-temurin:21.0.13.1_2-jre-alpine` → `eclipse-temurin:25.0.5.1_2-jre-alpine`)
-  - Governance (Versioning policy: Java / Gradle major-version upgrades are MINOR; other pin refreshes stay PATCH)
+  - Tech Stack (Runtime: Spring Boot 4.1.1 → 4.1.3; Kubernetes: removed unused `io.kubernetes:client-java`;
+    Serialization: Jackson 2 floor 2.21.7 → 2.21.8; Databases: PostgreSQL 42.7.12 → 42.7.15)
 Templates requiring updates:
   ✅ .specify/memory/constitution.md (this file)
   ✅ No template changes needed — speckit reads constitution directly
@@ -23,11 +21,11 @@ The base package for all production sources MUST be `com.epam.aidial.deployment.
 
 Constitutionally-significant libraries (any upgrade MUST go through a PR with a security or feature rationale):
 
-- **Runtime**: Java 25, Spring Boot 4.1.1 (Spring Framework 7), Gradle 9.9.2
+- **Runtime**: Java 25, Spring Boot 4.1.3 (Spring Framework 7), Gradle 9.9.2
 - **Code generation**: Lombok via `io.freefair.lombok` plugin 9.8.3, MapStruct 1.6.3
 - **Database migrations**: Flyway via `spring-boot-starter-flyway` (version BOM-managed) plus `flyway-database-postgresql` and `flyway-sqlserver`
-- **Kubernetes**: Fabric8 Kubernetes Client 7.5.2, Fabric8 Knative Client 7.5.2, `io.kubernetes:client-java` 22.0.0
-- **Serialization**: Jackson 3 (`tools.jackson`, BOM-managed) is the application serialization stack; `com.fasterxml.jackson.annotation` annotations are shared by both generations. Jackson 2 is retained deliberately for two frozen consumers — legacy Java Flyway migrations (`db.migration.MigrationJsonMapper`; see `src/main/java/db/migration/CLAUDE.md`) and Hibernate's JSON column mapping — plus transitively via third-party SDKs (Fabric8, MCP SDK, jib); its security floor is enforced via the `jackson-core` 2.21.7 constraint.
+- **Kubernetes**: Fabric8 Kubernetes Client 7.5.2, Fabric8 Knative Client 7.5.2
+- **Serialization**: Jackson 3 (`tools.jackson`, BOM-managed) is the application serialization stack; `com.fasterxml.jackson.annotation` annotations are shared by both generations. Jackson 2 is retained deliberately for two frozen consumers — legacy Java Flyway migrations (`db.migration.MigrationJsonMapper`; see `src/main/java/db/migration/CLAUDE.md`) and Hibernate's JSON column mapping — plus transitively via third-party SDKs (Fabric8, MCP SDK, jib); its security floor is enforced via the `jackson-core` 2.21.8 constraint.
 - **Retry**: Spring Framework 7 core retry (`org.springframework.core.retry`); `spring-retry` MUST NOT be reintroduced
 - **Logging**: Log4j2 2.25.5 (`log4j-core`, `log4j-slf4j2-impl`, `log4j-jul`); `spring-boot-starter-logging` MUST be excluded globally. `commons-logging` MUST NOT be excluded — Spring Framework 7 depends on it directly.
 - **Observability**: official `spring-boot-starter-opentelemetry`, Micrometer + Prometheus, `opentelemetry-bom` 1.67.0 (overrides the Boot-managed OpenTelemetry for CVE-2026-118259), `opentelemetry-log4j-appender-2.17` (version aligned with that BOM's OpenTelemetry API; installed programmatically by `OpenTelemetryLogAppenderConfiguration`)
@@ -35,7 +33,7 @@ Constitutionally-significant libraries (any upgrade MUST go through a PR with a 
 - **Distributed locking**: ShedLock 7.7.0 (JDBC provider)
 - **API docs**: SpringDoc OpenAPI 3.0.3
 - **Security**: Spring Security + OAuth2 Resource Server (`spring-boot-starter-security-oauth2-resource-server`); Azure Identity 1.18.0. The supported OIDC provider list lives in `specs/security/spec.md`.
-- **Databases supported**: H2 2.3.232 (dev/test — pinned deliberately: existing encrypted H2 data files must stay readable), PostgreSQL 42.7.12, SQL Server 13.2.1 (`mssql-jdbc`)
+- **Databases supported**: H2 2.3.232 (dev/test — pinned deliberately: existing encrypted H2 data files must stay readable), PostgreSQL 42.7.15, SQL Server 13.2.1 (`mssql-jdbc`)
 - **Auditing**: Hibernate Envers (Hibernate ORM 7, BOM-managed) — anchors the `auditing` capability spec (numbered feature 014)
 - **Code quality**: Checkstyle 10.21.4 (Google Java Style profile), `-Werror` on all Java compilation, ArchUnit 1.4.2 (architectural rules in `ArchitectureTest`)
 - **Style helpers**: Apache Commons Lang3 3.18.0 and Commons Collections4 4.5.0-M3 — Code Style mandates their `StringUtils` and `CollectionUtils` over inline null-and-empty checks
@@ -304,6 +302,7 @@ Per-directory `CLAUDE.md` files exist for each architectural layer (`web/`, `ser
 
 | Version | Date | Summary |
 |---|---|---|
+| 1.6.1 | 2026-12-09 | Version-pin refresh for SCA findings: Spring Boot 4.1.1 → 4.1.3 (Framework 7.0.11, Security 7.1.3, Tomcat 11.0.27); PostgreSQL driver 42.7.12 → 42.7.15; Jackson floors 2.21.8 / 3.1.8; removed the unused `io.kubernetes:client-java` 22.0.0 (OkHttp now declared directly) |
 | 1.6.0 | 2026-11-27 | Platform upgrade: Java 21 → 25 (LTS) toolchain and runtime image (`eclipse-temurin:25.0.5.1_2-jre-alpine`); Gradle 8.14.5 → 9.9.2; `io.freefair.lombok` 8.10 → 9.8.3 (Lombok 1.18.48, required for JDK 25); Versioning policy now classifies Java / Gradle major upgrades as MINOR |
 | 1.5.3 | 2026-11-06 | Version-pin refresh: reinstated the `opentelemetry-bom` override at 1.67.0 (Boot 4.1.1 manages 1.62.0, affected by CVE-2026-118259); `opentelemetry-log4j-appender-2.17` 2.28.1-alpha → 2.33.1-alpha to match |
 | 1.5.2 | 2026-10-20 | Version-pin refresh: Spring Boot 4.0.8 → 4.1.1 (Framework 7.0.9, Hibernate ORM 7.4.5); dropped the `opentelemetry-bom` override (Boot now manages OpenTelemetry 1.62.0); realigns the Runtime, Jackson 2 floor and Log4j2 pins with build.gradle |
@@ -313,4 +312,4 @@ Per-directory `CLAUDE.md` files exist for each architectural layer (`web/`, `ser
 | 1.3.0 | 2026-04-29 | Per-directory CLAUDE.md acknowledgment; added Capability ↔ numbered-spec cross-link rule |
 | ≤1.2.2 | — | See `git log .specify/memory/constitution.md` |
 
-**Version**: 1.6.0 | **Ratified**: 2026-03-04 | **Last Amended**: 2026-11-27
+**Version**: 1.6.1 | **Ratified**: 2026-03-04 | **Last Amended**: 2026-12-09
