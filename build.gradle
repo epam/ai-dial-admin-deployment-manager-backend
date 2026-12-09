@@ -9,7 +9,7 @@ buildscript {
         // (netty-codec, netty-codec-dns, netty-resolver-dns, netty-handler-proxy DoS / DNS cache poisoning issues)
         classpath platform('io.netty:netty-bom:4.2.20.Final')
         // Vert.x: vertx-core 4.5.24 from fabric8 java-generator — unbounded SNI SslContext cache DoS (patched in 4.5.27),
-        // CVE-2026-102467 / CVE-2026-15075 (vertx-core) and CVE-2026-118489 (vertx-web-client), patched in 4.5.36
+        // CVE-2026-15075 / CVE-2026-102467 (vertx-core, 4.5.30 / 4.5.35) and CVE-2026-118489 (vertx-web-client, 4.5.36)
         classpath platform('io.vertx:vertx-dependencies:4.5.36')
         // Jackson 3: spring-boot-buildpack-platform pulls 3.1.5 — jackson-core/jackson-databind DoS issues (patched in 3.1.7)
         // and CVE-2026-110879 (CRITICAL, jackson-databind), patched in 3.1.8
@@ -80,9 +80,9 @@ repositories {
 dependencies {
     implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
     // aligns every io.netty module (overriding the Boot BOM) to one patched version — covers multiple HIGH CVEs
-    // plus CVE-2026-75595 (CRITICAL, netty-handler) patched in 4.2.17.Final, and CVE-2026-142440..142453 (codec-base,
-    // codec-dns, codec-http, codec-http2, codec-http3, codec-socks, handler) patched in 4.2.19.Final; 4.2.20.Final matches
-    // the Boot 4.1.3 BOM
+    // plus CVE-2026-75595 (CRITICAL, netty-handler) patched in 4.2.17.Final, and CVE-2026-142440..142444, 142446,
+    // 142449..142453 (codec-base, codec-dns, codec-http, codec-http2, codec-http3, codec-socks, handler) patched in
+    // 4.2.19.Final; 4.2.20.Final matches the Boot 4.1.3 BOM
     implementation platform('io.netty:netty-bom:4.2.20.Final')
     // overrides the Boot-BOM-managed Jackson 3 (3.1.5) — regex-backtracking and unbounded StringBuilder DoS in
     // jackson-core (CVE-2026-89407, CVE-2026-89425), unbounded TypeDeserializerBase cache growth and quadratic
@@ -90,8 +90,8 @@ dependencies {
     // and CVE-2026-110879 (CRITICAL, jackson-databind), patched in 3.1.8
     implementation platform('tools.jackson:jackson-bom:3.1.8')
     // aligns every io.vertx module (transitive from fabric8 kubernetes-httpclient-vertx) — DoS via TLS handshake
-    // with wildcard server name in vertx-core (CVE-2026-6860), patched in 4.5.27; CVE-2026-102467, CVE-2026-15075
-    // (vertx-core) and CVE-2026-118489 (vertx-web-client), patched in 4.5.36
+    // with wildcard server name in vertx-core (CVE-2026-6860), patched in 4.5.27; CVE-2026-15075 (vertx-core, 4.5.30),
+    // CVE-2026-102467 (vertx-core, 4.5.35) and CVE-2026-118489 (vertx-web-client, 4.5.36)
     implementation platform('io.vertx:vertx-dependencies:4.5.36')
     // aligns every io.opentelemetry module (overriding the Boot-BOM-managed 1.62.0) — quadratic CPU consumption
     // in W3C tracestate parsing in opentelemetry-api (CVE-2026-118259), patched in 1.67.0
@@ -138,7 +138,8 @@ dependencies {
     implementation "io.fabric8:knative-client:${fabric8_kubernetes_client_version}"
     implementation "io.fabric8:generator-annotations:${fabric8_kubernetes_client_version}"
     // OkHttp (HuggingFace / MCP registry clients) and @NotNull / @Nullable used across main sources previously came in
-    // transitively via io.kubernetes:client-java, which was otherwise unused and has been removed (CVE-2026-15687).
+    // transitively via io.kubernetes:client-java, which was otherwise unused and has been removed (CVE-2026-15687);
+    // the removal also drops BouncyCastle, the AWS SDK and jackson-dataformat-cbor (CVE-2026-106554) from every classpath.
     // okhttp 5.5.0 is the version that was already resolved (raised by opentelemetry-exporter-sender-okhttp)
     implementation 'com.squareup.okhttp3:okhttp:5.5.0'
     compileOnly 'org.jetbrains:annotations:26.1.0'
@@ -163,7 +164,7 @@ dependencies {
     // constructor-parameter-name detection, which spring-boot-starter-json used to provide before Jackson 3.
     // Held above the Boot-BOM-managed 2.21.5, which is affected by the same jackson-core/jackson-databind DoS issues
     // as Jackson 3 (CVE-2026-89407, CVE-2026-89425, CVE-2026-91776, CVE-2026-91777), all patched in 2.21.7;
-    // CVE-2026-110879 (CRITICAL, jackson-databind) and CVE-2026-106554 (jackson-dataformat-cbor), patched in 2.21.8
+    // CVE-2026-110879 (CRITICAL, jackson-databind), patched in 2.21.8
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.21.8'
     implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.21.8'
     runtimeOnly 'com.fasterxml.jackson.module:jackson-module-parameter-names:2.21.8'
@@ -219,20 +220,22 @@ dependencies {
         implementation ('com.fasterxml.jackson.core:jackson-core:2.21.8') {
             because("transitive Jackson 2 from fabric8/MCP/jib — previous versions have vulnerabilities")
         }
-        implementation("org.bouncycastle:bcprov-jdk18on:1.86") {
-            because("CVE-2026-8763 (CRITICAL), CVE-2026-13506, CVE-2026-18036, CVE-2026-71891 — previous versions have vulnerabilities")
-        }
-        implementation("org.bouncycastle:bcpkix-jdk18on:1.86") {
-            because("CVE-2026-8763, CVE-2026-71888, CVE-2026-71889 — previous versions have vulnerabilities")
-        }
-        implementation("org.bouncycastle:bcutil-jdk18on:1.86") {
-            because("keep in lockstep with bcprov/bcpkix")
-        }
         implementation("com.google.guava:guava:33.7.2-jre") {
-            because("transitive from Cloud SQL socket factory/jib/kubernetes client-java — CVE-2026-102554")
+            because("transitive from Cloud SQL socket factory/jib — CVE-2026-102554")
         }
         implementation("org.ow2.asm:asm:9.11.1") {
-            because("transitive from Cloud SQL socket factory (jnr-ffi) at 9.7.1 — CVE-2026-110257..110263, patched in 9.11")
+            because("transitive from Cloud SQL socket factory (jnr-ffi) at 9.7.1 — CVE-2026-110257, 110258, 110260, 110261, 110263, patched in 9.11")
+        }
+        ['asm-analysis', 'asm-commons', 'asm-tree', 'asm-util'].each { asmModule ->
+            implementation("org.ow2.asm:${asmModule}:9.11.1") {
+                because("keep in lockstep with org.ow2.asm:asm")
+            }
+        }
+        testRuntimeOnly ('org.objenesis:objenesis:3.6') {
+            because("mockito-core (Boot-BOM-managed) pulls 3.3 — CVE-2026-116486, patched in 3.6")
+        }
+        checkstyle ('commons-codec:commons-codec:1.21.0') {
+            because("checkstyle -> doxia-core -> httpclient 4.5.13 pulls 1.11 — SNYK-JAVA-COMMONSCODEC-561518, patched in 1.14")
         }
         checkstyle ('org.codehaus.plexus:plexus-utils:4.0.3') {
             because("previous versions have vulnerabilities")
