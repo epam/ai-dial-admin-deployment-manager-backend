@@ -7,7 +7,8 @@ buildscript {
         // Gradle plugin classpath is not covered by the project-level BOMs below, so align it separately.
         // Netty: fabric8 java-generator -> kubernetes-httpclient-vertx -> vertx-core pulls netty 4.1.130.Final
         // (netty-codec, netty-codec-dns, netty-resolver-dns, netty-handler-proxy DoS / DNS cache poisoning issues)
-        // CVE-2026-147408, CVE-2026-147412, CVE-2026-147414, CVE-2026-147430 (codec-http3, codec-classes-quic), patched in 4.2.22.Final
+        // 4.2.22.Final keeps it in step with the project-level netty-bom below; its CVE-2026-147408/147412/147414/147430 modules
+        // (codec-http3, codec-classes-quic) are not on the plugin classpath
         classpath platform('io.netty:netty-bom:4.2.22.Final')
         // Vert.x: vertx-core 4.5.24 from fabric8 java-generator — unbounded SNI SslContext cache DoS (patched in 4.5.27),
         // CVE-2026-15075 / CVE-2026-102467 (vertx-core, 4.5.30 / 4.5.35) and CVE-2026-118489 (vertx-web-client, 4.5.36)
@@ -99,6 +100,9 @@ dependencies {
     // aligns every io.opentelemetry module (overriding the Boot-BOM-managed 1.62.0) — quadratic CPU consumption
     // in W3C tracestate parsing in opentelemetry-api (CVE-2026-118259), patched in 1.67.0
     implementation platform('io.opentelemetry:opentelemetry-bom:1.67.0')
+    // aligns every org.glassfish.jaxb module (jaxb-core, jaxb-runtime, txw2; transitive from hibernate-core) above the
+    // Boot-BOM-managed 4.0.9 — XXE injection in jaxb-core (CVE-2026-92877, HIGH), patched in 4.0.10
+    implementation platform('org.glassfish.jaxb:jaxb-bom:4.0.10')
 
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-restclient'
@@ -223,12 +227,6 @@ dependencies {
         }
         implementation ('com.fasterxml.jackson.core:jackson-core:2.21.10') {
             because("transitive Jackson 2 from fabric8/MCP/jib — previous versions have vulnerabilities")
-        }
-        implementation("org.glassfish.jaxb:jaxb-core:4.0.10") {
-            because("Boot-BOM-managed 4.0.9 (via hibernate-core -> jaxb-runtime) — CVE-2026-92877 (HIGH, XXE injection), patched in 4.0.10")
-        }
-        implementation("org.glassfish.jaxb:jaxb-runtime:4.0.10") {
-            because("keep in lockstep with jaxb-core")
         }
         implementation("com.google.guava:guava:33.7.2-jre") {
             because("transitive from Cloud SQL socket factory/jib — CVE-2026-102554")

@@ -301,7 +301,7 @@ Per-directory `CLAUDE.md` files exist for each architectural layer (`web/`, `ser
 
 | Version | Date | Summary |
 |---|---|---|
-| 1.6.2 | 2026-12-17 | Version-pin refresh for SCA findings: Jackson floors 2.21.8 / 3.1.8 → 2.21.10 / 3.1.10; Netty 4.2.20 → 4.2.22.Final; jaxb-core/jaxb-runtime held at 4.0.10 (XXE) |
+| 1.6.2 | 2026-12-17 | Version-pin refresh for SCA findings: Jackson floors 2.21.8 / 3.1.8 → 2.21.10 / 3.1.10; Netty 4.2.20 → 4.2.22.Final; JAXB (`jaxb-bom`) 4.0.9 → 4.0.10 (CVE-2026-92877, XXE) |
 | 1.6.1 | 2026-12-09 | Version-pin refresh for SCA findings: Spring Boot 4.1.1 → 4.1.3 (Framework 7.0.11, Security 7.1.3, Tomcat 11.0.27); PostgreSQL driver 42.7.12 → 42.7.15; Jackson floors 2.21.8 / 3.1.8; removed the unused `io.kubernetes:client-java` 22.0.0 (OkHttp now declared directly) |
 | 1.6.0 | 2026-11-27 | Platform upgrade: Java 21 → 25 (LTS) toolchain and runtime image (`eclipse-temurin:25.0.5.1_2-jre-alpine`); Gradle 8.14.5 → 9.9.2; `io.freefair.lombok` 8.10 → 9.8.3 (Lombok 1.18.48, required for JDK 25); Versioning policy now classifies Java / Gradle major upgrades as MINOR |
 | 1.5.3 | 2026-11-06 | Version-pin refresh: reinstated the `opentelemetry-bom` override at 1.67.0 (Boot 4.1.1 manages 1.62.0, affected by CVE-2026-118259); `opentelemetry-log4j-appender-2.17` 2.28.1-alpha → 2.33.1-alpha to match |
