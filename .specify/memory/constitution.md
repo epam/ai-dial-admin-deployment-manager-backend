@@ -1,8 +1,7 @@
 <!-- Sync Impact Report
-Version change: 1.6.0 → 1.6.1 (PATCH: version-pin refresh for SCA findings)
+Version change: 1.6.1 → 1.6.2 (PATCH: version-pin refresh for SCA findings)
 Modified sections:
-  - Tech Stack (Runtime: Spring Boot 4.1.1 → 4.1.3; Kubernetes: removed unused `io.kubernetes:client-java`;
-    Serialization: Jackson 2 floor 2.21.7 → 2.21.8; Databases: PostgreSQL 42.7.12 → 42.7.15)
+  - Tech Stack (Serialization: Jackson 2 floor 2.21.8 → 2.21.10)
 Templates requiring updates:
   ✅ .specify/memory/constitution.md (this file)
   ✅ No template changes needed — speckit reads constitution directly
@@ -25,7 +24,7 @@ Constitutionally-significant libraries (any upgrade MUST go through a PR with a 
 - **Code generation**: Lombok via `io.freefair.lombok` plugin 9.8.3, MapStruct 1.6.3
 - **Database migrations**: Flyway via `spring-boot-starter-flyway` (version BOM-managed) plus `flyway-database-postgresql` and `flyway-sqlserver`
 - **Kubernetes**: Fabric8 Kubernetes Client 7.5.2, Fabric8 Knative Client 7.5.2
-- **Serialization**: Jackson 3 (`tools.jackson`, BOM-managed) is the application serialization stack; `com.fasterxml.jackson.annotation` annotations are shared by both generations. Jackson 2 is retained deliberately for two frozen consumers — legacy Java Flyway migrations (`db.migration.MigrationJsonMapper`; see `src/main/java/db/migration/CLAUDE.md`) and Hibernate's JSON column mapping — plus transitively via third-party SDKs (Fabric8, MCP SDK, jib); its security floor is enforced via the `jackson-core` 2.21.8 constraint.
+- **Serialization**: Jackson 3 (`tools.jackson`, BOM-managed) is the application serialization stack; `com.fasterxml.jackson.annotation` annotations are shared by both generations. Jackson 2 is retained deliberately for two frozen consumers — legacy Java Flyway migrations (`db.migration.MigrationJsonMapper`; see `src/main/java/db/migration/CLAUDE.md`) and Hibernate's JSON column mapping — plus transitively via third-party SDKs (Fabric8, MCP SDK, jib); its security floor is enforced via the `jackson-core` 2.21.10 constraint.
 - **Retry**: Spring Framework 7 core retry (`org.springframework.core.retry`); `spring-retry` MUST NOT be reintroduced
 - **Logging**: Log4j2 2.25.5 (`log4j-core`, `log4j-slf4j2-impl`, `log4j-jul`); `spring-boot-starter-logging` MUST be excluded globally. `commons-logging` MUST NOT be excluded — Spring Framework 7 depends on it directly.
 - **Observability**: official `spring-boot-starter-opentelemetry`, Micrometer + Prometheus, `opentelemetry-bom` 1.67.0 (overrides the Boot-managed OpenTelemetry for CVE-2026-118259), `opentelemetry-log4j-appender-2.17` (version aligned with that BOM's OpenTelemetry API; installed programmatically by `OpenTelemetryLogAppenderConfiguration`)
@@ -302,6 +301,7 @@ Per-directory `CLAUDE.md` files exist for each architectural layer (`web/`, `ser
 
 | Version | Date | Summary |
 |---|---|---|
+| 1.6.2 | 2026-12-17 | Version-pin refresh for SCA findings: Jackson floors 2.21.8 / 3.1.8 → 2.21.10 / 3.1.10; Netty 4.2.20 → 4.2.22.Final; jaxb-core/jaxb-runtime held at 4.0.10 (XXE) |
 | 1.6.1 | 2026-12-09 | Version-pin refresh for SCA findings: Spring Boot 4.1.1 → 4.1.3 (Framework 7.0.11, Security 7.1.3, Tomcat 11.0.27); PostgreSQL driver 42.7.12 → 42.7.15; Jackson floors 2.21.8 / 3.1.8; removed the unused `io.kubernetes:client-java` 22.0.0 (OkHttp now declared directly) |
 | 1.6.0 | 2026-11-27 | Platform upgrade: Java 21 → 25 (LTS) toolchain and runtime image (`eclipse-temurin:25.0.5.1_2-jre-alpine`); Gradle 8.14.5 → 9.9.2; `io.freefair.lombok` 8.10 → 9.8.3 (Lombok 1.18.48, required for JDK 25); Versioning policy now classifies Java / Gradle major upgrades as MINOR |
 | 1.5.3 | 2026-11-06 | Version-pin refresh: reinstated the `opentelemetry-bom` override at 1.67.0 (Boot 4.1.1 manages 1.62.0, affected by CVE-2026-118259); `opentelemetry-log4j-appender-2.17` 2.28.1-alpha → 2.33.1-alpha to match |
@@ -312,4 +312,4 @@ Per-directory `CLAUDE.md` files exist for each architectural layer (`web/`, `ser
 | 1.3.0 | 2026-04-29 | Per-directory CLAUDE.md acknowledgment; added Capability ↔ numbered-spec cross-link rule |
 | ≤1.2.2 | — | See `git log .specify/memory/constitution.md` |
 
-**Version**: 1.6.1 | **Ratified**: 2026-03-04 | **Last Amended**: 2026-12-09
+**Version**: 1.6.2 | **Ratified**: 2026-03-04 | **Last Amended**: 2026-12-17
