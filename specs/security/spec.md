@@ -11,7 +11,7 @@ Status: **Implemented**
 - **Multi-issuer validation**: The ability to accept valid JWTs from any of multiple configured issuers.
 - **Application role**: An internal role (`FULL_ADMIN` or `READ_ONLY_ADMIN`) mapped from identity provider roles at authentication time.
 - **Roles mapping**: Configuration that maps identity provider role names to application roles, supporting both default and per-provider levels.
-- **Public paths**: Endpoints exempt from authentication in OIDC/basic mode: health (`/api/v1/health/**`) and internal API (`/api/internal/**`). Swagger UI (`/swagger-ui/**`, `/v3/api-docs/**`) is conditionally public — only when `config.rest.security.disable-swagger-authorization=true`.
+- **Public paths**: Endpoints exempt from authentication in OIDC/basic mode: health (`/api/v1/health/**`) and internal API (`/api/internal/**`). Swagger UI (`/swagger-ui/**`, `/v3/api-docs/**`) is conditionally public — only when `config.rest.security.disable-swagger-authorization=true`. The Prometheus scrape endpoint is public on the management port only, and only while that port differs from the server port.
 - **STATELESS**: The session management mode — no server-side HTTP session is created; authentication is re-validated on every request.
 
 ## Requirements
@@ -36,7 +36,7 @@ Status: **Implemented**
 - **AND** role-based access control is enforced
 
 ### Requirement: Public paths are always accessible without authentication
-Health and internal API paths SHALL be exempt from authentication even in OIDC/basic mode. Swagger UI paths are conditionally exempt.
+Health and internal API paths, and the Prometheus scrape endpoint on the management port, SHALL be exempt from authentication even in OIDC/basic mode. Swagger UI paths are conditionally exempt.
 
 Status: **Implemented**
 
@@ -55,6 +55,18 @@ Status: **Implemented**
 #### Scenario: Swagger UI requires auth when not explicitly disabled
 - **WHEN** `GET /swagger-ui/**` or `GET /v3/api-docs/**` is called in OIDC mode with `config.rest.security.disable-swagger-authorization=false` (or unset)
 - **THEN** the request requires a valid JWT bearer token
+
+#### Scenario: Prometheus scrape accessible without auth on the management port
+- **WHEN** `GET /actuator/prometheus` is called on the management port (`9464`) in OIDC or basic mode
+- **THEN** the request is permitted without an Authorization header
+
+#### Scenario: Other actuator access stays closed
+- **WHEN** any other actuator endpoint (e.g. `/actuator/health`) is called on the management port, or `/actuator/prometheus` is called on the server port, without credentials in OIDC or basic mode
+- **THEN** the response status is 401
+
+#### Scenario: Metrics stay closed on a shared port
+- **WHEN** the management port equals the server port and `GET /actuator/prometheus` is called without credentials in OIDC or basic mode
+- **THEN** the response status is 401
 
 ### Requirement: JWT/OIDC multi-provider authentication
 In OIDC mode, the system SHALL validate JWT tokens from multiple configured OIDC providers simultaneously, accepting any valid token from any configured issuer.
@@ -240,6 +252,7 @@ Status: **Implemented** (feature 018-api-key-via-core-userinfo)
 - Session policy: STATELESS (no server-side HTTP session)
 - Always-public paths: `/api/v1/health/**`, `/api/internal/**`
 - Conditionally-public paths: `/swagger-ui/**`, `/v3/api-docs/**` (only when `config.rest.security.disable-swagger-authorization=true`)
+- Prometheus scrape: `ManagementSecurityConfiguration` (oidc/basic) adds a first-ordered chain that permits only the `prometheus` actuator endpoint, matched with `EndpointRequest`; it is registered only when the management port differs from the server port (`@ConditionalOnManagementPort`). Spring Boot applies the application's security chains to the management port too, so the main chain's `denyAll` covers every other actuator endpoint.
 - Azure Identity SDK: azure-identity 1.18.0; credential types in `AzureAuthConfig`: managed identity, CLI, client-secret
 - API-key authentication (oidc mode only, opt-in via `config.rest.security.api-key.enabled=true`): `ApiKeyAuthenticationFilter` (under `web/security/apikey/`, registered as a `@Bean` inside `OidcSecurityConfiguration` and installed via `addFilterBefore(BearerTokenAuthenticationFilter)`); introspector `CoreApiKeyIntrospector` calls Core's `/v1/user/info` and parses either `{project, roles}` (project-key auth, including per-request keys minted from a project-key root) or `{userClaims, roles}` (JWT-rooted per-request keys from the Core → DM-MCP → DM chain); results cached in `ApiKeyCache` (Caffeine, key=`sha256(apiKey)`, TTL from `api-key.cache-ttl-seconds`); role mapping via `ApiKeyAuthorityResolver` which routes by response shape — project-key responses resolve through `api-key.roles-mapping`, `userClaims` responses through `default.roles-mapping` (no cross-mapping); principal = `project` or `userClaims[default.principal-claim]` carried by `ApiKeyAuthenticationToken`; `UserSecurityDetails.email` populated from `userClaims[default.email-claim]` for JWT-root callers so audit fields record the end user.
 - Related specs: `api-conventions`, `008-read-only-role`, `018-api-key-via-core-userinfo`

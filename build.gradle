@@ -31,7 +31,10 @@ plugins {
     id 'java'
     id 'checkstyle'
     id 'io.freefair.lombok' version '9.8.3'
-    id 'org.springframework.boot' version '4.1.3'
+    // 4.1.4 brings Tomcat 11.0.30 (CVE-2026-118028, CVE-2026-135902, CVE-2026-95517, all CRITICAL, plus HIGH/MEDIUM ones),
+    // Spring Framework 7.0.12 (CVE-2026-59451, CVE-2026-59495, CVE-2026-59496, CVE-2026-123896, CVE-2026-123889) and
+    // Spring Security 7.1.4 (CVE-2026-59458)
+    id 'org.springframework.boot' version '4.1.4'
     id 'io.fabric8.java-generator' version "${fabric8_kubernetes_client_version}"
 }
 
@@ -81,13 +84,7 @@ repositories {
 
 dependencies {
     implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
-    // aligns every io.netty module (overriding the Boot BOM) to one patched version — covers multiple HIGH CVEs
-    // plus CVE-2026-75595 (CRITICAL, netty-handler) patched in 4.2.17.Final, and CVE-2026-142440..142444, 142446,
-    // 142449..142453 (codec-base, codec-dns, codec-http, codec-http2, codec-http3, codec-socks, handler) patched in
-    // 4.2.19.Final; CVE-2026-147408, CVE-2026-147414, CVE-2026-147430 (HIGH, codec-http3) and CVE-2026-147412
-    // (codec-classes-quic) patched in 4.2.22.Final (above the Boot 4.1.3 BOM's 4.2.20.Final)
-    implementation platform('io.netty:netty-bom:4.2.22.Final')
-    // overrides the Boot-BOM-managed Jackson 3 (3.1.5) — regex-backtracking and unbounded StringBuilder DoS in
+    // overrides the Boot-BOM-managed Jackson 3 (3.1.9) — regex-backtracking and unbounded StringBuilder DoS in
     // jackson-core (CVE-2026-89407, CVE-2026-89425), unbounded TypeDeserializerBase cache growth and quadratic
     // forward-reference completion in jackson-databind (CVE-2026-91776, CVE-2026-91777), all patched in 3.1.7,
     // CVE-2026-110879 (CRITICAL, jackson-databind), patched in 3.1.8, and CVE-2026-142546 (HIGH, jackson-databind),
@@ -119,8 +116,7 @@ dependencies {
     implementation 'net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.7.0'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'com.h2database:h2:2.3.232'
-    // above the Boot-BOM-managed 42.7.14 — CVE-2026-134841..134848 (4 CRITICAL incl. SQL injection), patched in 42.7.15
-    implementation 'org.postgresql:postgresql:42.7.15'
+    implementation 'org.postgresql:postgresql'
     implementation 'com.microsoft.sqlserver:mssql-jdbc:13.2.1.jre11'
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     implementation 'org.flywaydb:flyway-database-postgresql'
@@ -154,9 +150,9 @@ dependencies {
     implementation('org.springframework.boot:spring-boot-starter-log4j2') {
         exclude group: 'org.apache.logging.log4j'
     }
-    implementation 'org.apache.logging.log4j:log4j-slf4j2-impl:2.25.5'
-    implementation 'org.apache.logging.log4j:log4j-core:2.25.5'
-    implementation 'org.apache.logging.log4j:log4j-jul:2.25.5'
+    implementation 'org.apache.logging.log4j:log4j-slf4j2-impl:2.25.6'
+    implementation 'org.apache.logging.log4j:log4j-core:2.25.6'
+    implementation 'org.apache.logging.log4j:log4j-jul:2.25.6'
 
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'io.micrometer:micrometer-registry-prometheus'
@@ -169,7 +165,7 @@ dependencies {
     // executing the exact code they shipped with (db.migration.MigrationJsonMapper), and Hibernate's
     // JSON column mapping (@JdbcTypeCode(SqlTypes.JSON)) still uses Jackson 2 with
     // constructor-parameter-name detection, which spring-boot-starter-json used to provide before Jackson 3.
-    // Held above the Boot-BOM-managed 2.21.5, which is affected by the same jackson-core/jackson-databind DoS issues
+    // Held above the Boot-BOM-managed 2.21.9. Earlier versions are affected by the same jackson-core/jackson-databind DoS issues
     // as Jackson 3 (CVE-2026-89407, CVE-2026-89425, CVE-2026-91776, CVE-2026-91777), all patched in 2.21.7;
     // CVE-2026-110879 (CRITICAL, jackson-databind), patched in 2.21.8; CVE-2026-142546 (HIGH, jackson-databind),
     // CVE-2026-142547 (jackson-core), CVE-2026-142548, CVE-2026-150521 (jackson-databind), patched in 2.21.10
@@ -207,15 +203,6 @@ dependencies {
     }
 
     constraints {
-        implementation ('org.apache.tomcat.embed:tomcat-embed-core:11.0.27') {
-            because("CVE-2026-101296, CVE-2026-101356, CVE-2026-86350 (CRITICAL), CVE-2026-78383 — previous versions have vulnerabilities")
-        }
-        implementation ('org.apache.tomcat.embed:tomcat-embed-el:11.0.27') {
-            because("keep in lockstep with tomcat-embed-core")
-        }
-        implementation ('org.apache.tomcat.embed:tomcat-embed-websocket:11.0.27') {
-            because("keep in lockstep with tomcat-embed-core")
-        }
         implementation ('com.nimbusds:nimbus-jose-jwt:10.3.1') {
             because("previous versions have vulnerabilities")
         }
@@ -228,8 +215,8 @@ dependencies {
         implementation ('com.fasterxml.jackson.core:jackson-core:2.21.10') {
             because("transitive Jackson 2 from fabric8/MCP/jib — previous versions have vulnerabilities")
         }
-        implementation("com.google.guava:guava:33.7.2-jre") {
-            because("transitive from Cloud SQL socket factory/jib — CVE-2026-102554")
+        implementation("com.google.guava:guava:33.8.0-jre") {
+            because("transitive from Cloud SQL socket factory/jib — CVE-2026-102554, CVE-2026-118042 (patched in 33.8.0)")
         }
         implementation("org.ow2.asm:asm:9.11.1") {
             because("transitive from Cloud SQL socket factory (jnr-ffi) at 9.7.1 — CVE-2026-110257, 110258, 110260, 110261, 110263, patched in 9.11")
@@ -251,7 +238,7 @@ dependencies {
         checkstyle ('org.apache.commons:commons-lang3:3.18.0') {
             because("previous versions have vulnerabilities")
         }
-        checkstyle ('com.google.guava:guava:33.7.2-jre') {
+        checkstyle ('com.google.guava:guava:33.8.0-jre') {
             because("checkstyle pulls 33.4.0-jre — CompactHashMap/CompactHashSet deserialization memory allocation DoS")
         }
         checkstyle ('org.apache.httpcomponents.client5:httpclient5:5.6.5') {
