@@ -141,4 +141,5 @@ Status: **Implemented**
   - `/api/v1/**` — requires authentication
   - `/api/v1/health/**`, `/api/internal/**` — permitted without auth
   - `/swagger-ui/**`, `/v3/api-docs/**` — permitted without auth when `config.rest.security.disable-swagger-authorization=true`
+  - `/actuator/prometheus` — permitted without auth on the separate management port only (see `security`)
 - Related specs: `security`, `observability-and-logging`
