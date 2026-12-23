@@ -40,6 +40,15 @@ Status: **Implemented**
 - **WHEN** the application is configured with an OpenTelemetry collector endpoint
 - **THEN** log entries are exported to the collector with `traceparent` attached via the OTel Log4j2 appender
 
+### Requirement: Prometheus scrape endpoint
+The system SHALL expose application metrics in Prometheus format at `GET /actuator/prometheus` on the management port (`9464` by default), without authentication in every security mode. Network reachability of the management port is the access boundary.
+
+Status: **Implemented**
+
+#### Scenario: Metrics scraped in a secured mode
+- **WHEN** `GET /actuator/prometheus` is called on the management port without credentials, in any security mode
+- **THEN** the response is HTTP 200 with the application metrics
+
 ### Requirement: Structured logging via Log4j2
 The system SHALL use Log4j2 for all application logging with structured output suitable for log aggregation systems.
 
@@ -84,4 +93,4 @@ Status: **Implemented**
 - OTel Log4j2 appender: `opentelemetry-log4j-appender-2.17` (version aligned with the OpenTelemetry API managed by the `opentelemetry-bom` override in `build.gradle`); installed programmatically by `OpenTelemetryLogAppenderConfiguration` because the official starter does not auto-install it; buffers up to 1000 pre-install startup events (`numLogsCapturedBeforeOtelInstall` in `log4j2.xml`) so they are not lost before the Spring context wires the SDK
 - OTel Spring Boot starter: official `org.springframework.boot:spring-boot-starter-opentelemetry` (Spring Boot 4); telemetry is configured via `management.*` properties (see `docs/configuration.md` § OpenTelemetry Configuration) and OTLP export is disabled by default via `OTEL_EXPORT_ENABLED=false`
 - Log configuration files: `log-config/` (Log4j2 XML configuration)
-- Related specs: `api-conventions`; `deployment-metrics` (workload-engine metrics snapshot — enables the trace→deployment-metrics pivot for model deployments)
+- Related specs: `api-conventions`; `security` (access rules of the actuator endpoints); `deployment-metrics` (workload-engine metrics snapshot — enables the trace→deployment-metrics pivot for model deployments)

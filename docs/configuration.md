@@ -606,6 +606,11 @@ ai-dial-admin-backend/secrets-utils/generate_h2_secrets.sh can help to generate 
 | management.server.port                    | MANAGEMENT_SERVER_PORT                    | 9464              | No       | -            | Actuator endpoints port      |
 
 
+Prometheus metrics are served at `/actuator/prometheus` on the management port (`http://<pod>:9464/actuator/prometheus`) **without authentication** in every `CONFIG_REST_SECURITY_MODE`. In `oidc` and `basic` modes all other actuator endpoints are denied; for probes use the public `/api/v1/health` on the server port.
+
+> **Keep the management port internal**: do not route `9464` through an ingress, and preferably restrict it to Prometheus with a NetworkPolicy. Do not set `MANAGEMENT_SERVER_PORT` to the server port (`8080`) — metrics would then be public on the API port.
+
+
 ## Logging Configuration
 
 ### Log Levels
