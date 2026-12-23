@@ -171,7 +171,7 @@ For production environment:
 - Set `CONFIG_REST_SECURITY_MODE` environment variable with either `oidc` or `basic` value
 - (optional) Set `MS_SQL_SERVER_OPS` environment variable with `encrypt=true;` value if application is launched with SQL Server.
 
-In `basic` and `oidc` modes, `/api/v1/health` and `/api/internal/**` stay unauthenticated (as do `/swagger-ui/**` and `/v3/api-docs/**` when `DISABLE_SWAGGER_AUTHORIZATION=true`); restrict access to the internal endpoints at the network level.
+In `basic` and `oidc` modes, `/api/v1/health` and `/api/internal/**` stay unauthenticated (as do `/swagger-ui/**` and `/v3/api-docs/**` when `DISABLE_SWAGGER_AUTHORIZATION=true`); restrict access to the internal endpoints at the network level. The same applies to Prometheus metrics (`/actuator/prometheus`) on the management port (`9464`).
 
 The system supports the following authentication methods:
 

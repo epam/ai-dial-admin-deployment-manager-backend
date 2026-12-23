@@ -43,6 +43,28 @@ class ManagementSecurityConfigurationTest {
     class BasicMode extends AbstractModeTest {
     }
 
+    @Nested
+    @SpringBootTest(
+            classes = TestApplication.class,
+            webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+            properties = {
+                    "config.rest.security.mode=basic",
+                    "spring.security.user.name=user",
+                    "spring.security.user.password=password",
+                    // An empty value makes the actuator share the server port, same as setting both to one number
+                    "management.server.port=",
+            })
+    class SharedPort {
+
+        @LocalServerPort
+        private int serverPort;
+
+        @Test
+        void shouldRejectMetrics_whenManagementPortIsServerPort() throws Exception {
+            assertThat(get(serverPort, "/actuator/prometheus").statusCode()).isEqualTo(401);
+        }
+    }
+
     @SpringBootTest(
             classes = TestApplication.class,
             webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -73,12 +95,12 @@ class ManagementSecurityConfigurationTest {
             assertThat(get(serverPort, "/actuator/prometheus").statusCode()).isEqualTo(401);
             assertThat(get(serverPort, "/api/v1/deployments").statusCode()).isEqualTo(401);
         }
+    }
 
-        private HttpResponse<String> get(int port, String path) throws Exception {
-            try (var client = HttpClient.newHttpClient()) {
-                var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build();
-                return client.send(request, HttpResponse.BodyHandlers.ofString());
-            }
+    private static HttpResponse<String> get(int port, String path) throws Exception {
+        try (var client = HttpClient.newHttpClient()) {
+            var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build();
+            return client.send(request, HttpResponse.BodyHandlers.ofString());
         }
     }
 

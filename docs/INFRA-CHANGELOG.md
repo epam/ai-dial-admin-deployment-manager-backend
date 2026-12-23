@@ -7,7 +7,7 @@
 #### Prometheus Scrape
 
 - `/actuator/prometheus` on the management port (`9464`) no longer requires authentication when `CONFIG_REST_SECURITY_MODE` is `oidc` or `basic`; previously every scrape was rejected with 401. No variables were added.
-- Before upgrading, make sure port `9464` is not reachable from outside the cluster (no ingress route), and preferably restrict it to Prometheus with a NetworkPolicy. Do not set `MANAGEMENT_SERVER_PORT` to the server port (`8080`), as metrics would become public on the API port.
+- Before upgrading, make sure port `9464` is not reachable from outside the cluster (no ingress route), and preferably restrict it to Prometheus with a NetworkPolicy. If `MANAGEMENT_SERVER_PORT` equals the server port (`8080`), metrics stay closed in these modes, so scraping needs a separate port.
 
 ---
 

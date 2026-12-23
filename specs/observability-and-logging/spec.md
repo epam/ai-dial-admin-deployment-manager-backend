@@ -41,12 +41,12 @@ Status: **Implemented**
 - **THEN** log entries are exported to the collector with `traceparent` attached via the OTel Log4j2 appender
 
 ### Requirement: Prometheus scrape endpoint
-The system SHALL expose application metrics in Prometheus format at `GET /actuator/prometheus` on the management port (`9464` by default), without authentication in every security mode. Network reachability of the management port is the access boundary.
+The system SHALL expose application metrics in Prometheus format at `GET /actuator/prometheus` on the management port (`9464` by default), without authentication in every security mode, as long as that port differs from the server port (see `security` for the shared-port rule). Network reachability of the management port is the access boundary.
 
 Status: **Implemented**
 
 #### Scenario: Metrics scraped in a secured mode
-- **WHEN** `GET /actuator/prometheus` is called on the management port without credentials, in any security mode
+- **WHEN** `GET /actuator/prometheus` is called on a management port separate from the server port, without credentials, in any security mode
 - **THEN** the response is HTTP 200 with the application metrics
 
 ### Requirement: Structured logging via Log4j2
